@@ -4,6 +4,7 @@ import AppLayout from "../../../components/layout/AppLayout";
 import ProjectEndpointsPanel from "../../../components/endpoints/ProjectEndpointsPanel";
 import PlanBadge from "../../../components/plan/PlanBadge";
 import ProjectApiKeysPanel from "../../../components/projects/ProjectApiKeysPanel";
+import ProjectDeliveryPolicySettings from "../../../components/projects/ProjectDeliveryPolicySettings";
 import ProjectMetrics from "../../../components/projects/ProjectMetrics";
 import CollaboratorsList from "../../../components/projects/CollaboratorsList";
 import InviteCollaboratorModal from "../../../components/projects/InviteCollaboratorModal";
@@ -325,6 +326,8 @@ function ProjectDetailPage() {
         </section>
 
         <ProjectMetrics projectId={project.id} />
+
+        <ProjectDeliveryPolicySettings projectId={project.id} />
 
         {isOwner && <ProjectApiKeysPanel key={project.id} project={project} />}
 

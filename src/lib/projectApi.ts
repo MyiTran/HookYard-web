@@ -1,4 +1,5 @@
 import type { Paginated } from "../types/pagination";
+import type { DeliveryPolicy, DeliveryPolicyUpdate } from "../types/deliveryPolicy";
 import type { Project, ProjectInvitation, ProjectMembership, ProjectMembershipRole } from "../types/project";
 import { apiRequest, apiRequestCollection, apiRequestPage, type ApiResult } from "./apiRequest";
 
@@ -57,6 +58,23 @@ export function createProject(name: string): Promise<ApiResult<Project>> {
 
 export function getProject(id: string): Promise<ApiResult<Project>> {
   return apiRequest<Project>(`/projects/${id}`, "GET");
+}
+
+export async function getProjectDeliveryPolicy(projectId: string): Promise<ApiResult<DeliveryPolicy>> {
+  const result = await apiRequest<{ data: DeliveryPolicy }>(`/projects/${projectId}/delivery_policy`, "GET");
+
+  return result.ok ? { ok: true, data: result.data.data } : result;
+}
+
+export async function updateProjectDeliveryPolicy(
+  projectId: string,
+  deliveryPolicy: DeliveryPolicyUpdate,
+): Promise<ApiResult<DeliveryPolicy>> {
+  const result = await apiRequest<{ data: DeliveryPolicy }>(`/projects/${projectId}/delivery_policy`, "PATCH", {
+    delivery_policy: deliveryPolicy,
+  });
+
+  return result.ok ? { ok: true, data: result.data.data } : result;
 }
 
 export function updateProject(id: string, name: string): Promise<ApiResult<Project>> {
