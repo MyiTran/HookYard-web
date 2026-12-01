@@ -124,7 +124,11 @@ export type AdminDeliverySummary = {
 export type AdminEndpointDetail = AdminEndpoint & {
   paused: boolean;
   account: AdminBillingAccount | null;
-  delivery_summary: AdminDeliverySummary;
+  delivery_summary?: AdminDeliverySummary & {
+    succeeded?: number;
+    failed?: number;
+    pending?: number;
+  };
 };
 
 export type AdminDelivery = {

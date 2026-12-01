@@ -10,6 +10,19 @@ import { formatDateTime } from "../../../lib/dateFormat";
 import type { AdminEndpointDetail } from "../../../types/admin";
 import type { CurrentUser } from "../../../types/user";
 
+function displayEndpointUrl(value: string) {
+  try {
+    const url = new URL(value);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return "Invalid endpoint URL";
+  }
+}
+
 function AdminEndpointDetailPage() {
   const user = useOutletContext<CurrentUser>();
   const { accountId, projectId, endpointId } = useParams();
@@ -19,6 +32,7 @@ function AdminEndpointDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,6 +40,7 @@ function AdminEndpointDetailPage() {
     async function load() {
       setLoading(true);
       setNotFound(false);
+      setAccessDenied(false);
       setError("");
 
       if (!endpointId || (accountId && !projectId)) {
@@ -42,7 +57,8 @@ function AdminEndpointDetailPage() {
 
       if (!result.ok) {
         setEndpoint(null);
-        setNotFound(result.status === 403 || result.status === 404);
+        setNotFound(result.status === 404);
+        setAccessDenied(result.status === 403);
         setError(result.status === 403 || result.status === 404 ? "" : result.error);
         setLoading(false);
         return;
@@ -69,6 +85,7 @@ function AdminEndpointDetailPage() {
             <span className="block h-40 animate-pulse rounded-[18px] bg-[#E4EBE6]" />
             <span className="block h-40 animate-pulse rounded-[18px] bg-[#E4EBE6]" />
           </div>
+          <span className="block h-48 animate-pulse rounded-[18px] bg-[#E4EBE6]" />
         </div>
       </AppLayout>
     );
@@ -90,6 +107,20 @@ function AdminEndpointDetailPage() {
     );
   }
 
+  if (accessDenied) {
+    return (
+      <AppLayout user={user} title="Endpoint">
+        <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-10 text-center">
+          <p className="text-sm font-semibold text-[#B42318]">Access denied</p>
+          <p className="mt-2 text-sm font-medium text-[#718078]">You do not have access to this endpoint.</p>
+          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate(accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}` : "/admin/accounts")}>
+            Back to project
+          </Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
   if (error || !endpoint) {
     return (
       <AppLayout user={user} title="Endpoint">
@@ -104,7 +135,9 @@ function AdminEndpointDetailPage() {
   }
 
   const archived = Boolean(endpoint.archived_at);
-  const summary = endpoint.delivery_summary;
+  const summary = endpoint.delivery_summary ?? { total: 0, recent: 0, held: 0, succeeded: 0, failed: 0, pending: 0 };
+  const eventTypes = endpoint.event_types ?? [];
+  const endpointUrl = displayEndpointUrl(endpoint.url);
 
   return (
     <AppLayout user={user} title="Endpoint">
@@ -119,7 +152,7 @@ function AdminEndpointDetailPage() {
 
       <header className="mt-6">
         <h1 className="text-3xl font-semibold tracking-tight">{endpoint.name}</h1>
-        <p className="mt-2 break-all text-sm font-medium text-[#53665A]">{endpoint.url}</p>
+        <p className="mt-2 break-all text-sm font-medium text-[#53665A]">{endpointUrl}</p>
       </header>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -156,19 +189,33 @@ function AdminEndpointDetailPage() {
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Event types</dt>
               <dd className="mt-1 text-sm font-medium text-[#405348]">
-                {endpoint.event_types.length > 0 ? endpoint.event_types.join(", ") : "—"}
+                {eventTypes.length > 0 ? eventTypes.join(", ") : "—"}
               </dd>
+            </div>
+
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Created</dt>
+              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{formatDateTime(endpoint.created_at)}</dd>
+            </div>
+
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Updated</dt>
+              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{formatDateTime(endpoint.updated_at)}</dd>
             </div>
           </dl>
         </section>
 
         <section className="rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
-          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Delivery summary</h2>
+          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Delivery overview</h2>
 
-          <dl className="mt-4 grid grid-cols-3 gap-3">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Total</dt>
               <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{summary.total}</dd>
+            </div>
+            <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Queue depth</dt>
+              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{endpoint.queued_message_count ?? 0}</dd>
             </div>
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Last 7 days</dt>
@@ -208,6 +255,18 @@ function AdminEndpointDetailPage() {
           View deliveries
         </Link>
       </div>
+
+      <section className="mt-6 rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
+        <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Delivery activity</h2>
+        {summary.total === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-[#C2D4C7] bg-[#F7FAF8] px-5 py-7 text-center">
+            <p className="text-sm font-semibold text-[#1F2A24]">No deliveries yet</p>
+            <p className="mt-2 text-sm font-medium text-[#718078]">This endpoint is ready and will show delivery activity after it receives a message.</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm font-medium text-[#53665A]">{summary.total} deliveries are available for this endpoint.</p>
+        )}
+      </section>
     </AppLayout>
   );
 }
