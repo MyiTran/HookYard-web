@@ -25,6 +25,20 @@ function roleBadges(roles: AdminSupportAccountRole[]) {
   ));
 }
 
+function projectRoleBadges(projectRoles: AdminSupportAccount["project_roles"] | undefined) {
+  const roles = projectRoles ?? [];
+
+  if (roles.length === 0) {
+    return <Badge tone="neutral">No project role</Badge>;
+  }
+
+  return roles.map(({ project_id: projectId, role }) => (
+    <Badge key={`${projectId}-${role}`} tone="neutral">
+      {role === "owner" ? "Owner" : "Maintainer"}
+    </Badge>
+  ));
+}
+
 function AdminAccountRow({ account }: AdminAccountRowProps) {
   const lastSignIn = account.last_sign_in_at ? formatDateTime(account.last_sign_in_at) : "Never";
 
@@ -40,7 +54,10 @@ function AdminAccountRow({ account }: AdminAccountRowProps) {
 
       <div className="min-w-0">
         <p className={MOBILE_LABEL_CLASS}>Roles</p>
-        <div className="flex flex-wrap items-center gap-1.5">{roleBadges(account.roles)}</div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {account.system_role ? roleBadges([account.system_role]) : <Badge tone="neutral">No system role</Badge>}
+          {projectRoleBadges(account.project_roles)}
+        </div>
       </div>
 
       <div className="min-w-0">

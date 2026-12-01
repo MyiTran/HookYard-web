@@ -46,6 +46,8 @@ export type AdminSupportAccount = {
   plan: Plan;
   confirmed: boolean;
   roles: AdminSupportAccountRole[];
+  system_role?: AdminSupportAccountRole | null;
+  project_roles?: { project_id: string; role: "owner" | "maintainer" }[];
 };
 
 export type AdminOwnedProjectRef = {
