@@ -21,6 +21,8 @@ function AdminProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,6 +30,7 @@ function AdminProjectDetailPage() {
     async function load() {
       setLoading(true);
       setNotFound(false);
+      setAccessDenied(false);
       setError("");
       setBillingIsAdmin(false);
 
@@ -51,7 +54,8 @@ function AdminProjectDetailPage() {
 
       if (!projectResult.ok) {
         setProject(null);
-        setNotFound(projectResult.status === 403 || projectResult.status === 404);
+        setNotFound(projectResult.status === 404);
+        setAccessDenied(projectResult.status === 403);
         setError(projectResult.status === 403 || projectResult.status === 404 ? "" : projectResult.error);
         setLoading(false);
         return;
@@ -76,7 +80,7 @@ function AdminProjectDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [accountId, projectId]);
+  }, [accountId, projectId, reloadToken]);
 
   if (loading) {
     return (
@@ -109,12 +113,13 @@ function AdminProjectDetailPage() {
     );
   }
 
-  if (error || !project) {
+  if (accessDenied) {
     return (
       <AppLayout user={user} title="Project">
-        <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-8">
-          <p className="text-sm font-medium text-[#B42318]">{error || "Project could not be loaded."}</p>
-          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate(accountId ? `/admin/accounts/${accountId}` : "/admin/projects")}>
+        <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-10 text-center">
+          <p className="text-sm font-semibold text-[#B42318]">Access denied</p>
+          <p className="mt-2 text-sm font-medium text-[#718078]">You do not have access to this project.</p>
+          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate(accountId ? `/admin/accounts/${accountId}` : "/admin/accounts")}>
             Back to account
           </Button>
         </div>
@@ -122,7 +127,29 @@ function AdminProjectDetailPage() {
     );
   }
 
-  const summary = project.endpoint_summary;
+  if (error || !project) {
+    return (
+      <AppLayout user={user} title="Project">
+        <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-8">
+          <p className="text-sm font-medium text-[#B42318]">{error || "Project could not be loaded."}</p>
+          <Button variant="secondary" size="md" className="mt-4" onClick={() => setReloadToken((token) => token + 1)}>
+            Retry
+          </Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const summary = {
+    total: project.endpoint_summary?.total ?? 0,
+    active: project.endpoint_summary?.active ?? 0,
+    paused: project.endpoint_summary?.paused ?? 0,
+    archived: project.endpoint_summary?.archived ?? 0,
+    enabled: project.endpoint_summary?.enabled ?? 0,
+    circuit_open: project.endpoint_summary?.circuit_open ?? 0,
+    disabled: project.endpoint_summary?.disabled ?? 0,
+    queued_messages: project.endpoint_summary?.queued_messages ?? 0,
+  };
 
   return (
     <AppLayout user={user} title="Project">
@@ -168,7 +195,7 @@ function AdminProjectDetailPage() {
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Members</p>
-              <p className="mt-1 text-lg font-semibold text-[#1F2A24]">{project.member_count}</p>
+              <p className="mt-1 text-lg font-semibold text-[#1F2A24]">{project.member_count ?? 0}</p>
             </div>
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Updated</p>

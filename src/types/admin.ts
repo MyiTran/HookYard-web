@@ -96,8 +96,8 @@ export type AdminEndpointSummary = {
 };
 
 export type AdminProjectDetail = AdminProject & {
-  member_count: number;
-  endpoint_summary: AdminEndpointSummary;
+  member_count?: number;
+  endpoint_summary?: Partial<AdminEndpointSummary> | null;
 };
 
 export type AdminEndpoint = {
