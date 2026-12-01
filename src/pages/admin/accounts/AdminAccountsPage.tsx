@@ -256,7 +256,7 @@ function AdminAccountsPage() {
             ) : (
               <div className="mt-5 overflow-hidden rounded-[18px] border border-[#D8E3DB] bg-white shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
                 <div
-                  className={`${ADMIN_ACCOUNT_ROW_GRID_COLS} hidden gap-x-4 border-b border-[#E4EBE6] px-5 py-3 text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990] lg:grid`}
+                  className={`${ADMIN_ACCOUNT_ROW_GRID_COLS} hidden gap-x-4 border-b border-[#E4EBE6] px-5 py-3 text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990] xl:grid`}
                 >
                   <span>Account</span>
                   <span>Roles</span>

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatDateTime } from "../../lib/dateFormat";
-import type { AdminSupportAccount, AdminSupportAccountRole } from "../../types/admin";
+import type { AdminSupportAccount } from "../../types/admin";
 import PlanBadge from "../plan/PlanBadge";
 import Badge from "../ui/Badge";
 
@@ -9,34 +9,20 @@ type AdminAccountRowProps = {
 };
 
 export const ADMIN_ACCOUNT_ROW_GRID_COLS =
-  "grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_5.5rem_6rem_5.5rem_7.5rem]";
+  "grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_7rem_10.5rem_7rem_5.5rem_7.5rem]";
 
-const MOBILE_LABEL_CLASS = "text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990] lg:hidden";
+const MOBILE_LABEL_CLASS = "text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990] xl:hidden";
 
-function roleBadges(roles: AdminSupportAccountRole[]) {
-  if (roles.length === 0) {
-    return <Badge tone="neutral">None</Badge>;
+function systemRoleBadge(systemRole: AdminSupportAccount["system_role"]) {
+  if (systemRole === "admin") {
+    return <Badge tone="purple">Admin</Badge>;
   }
 
-  return roles.map((role) => (
-    <Badge key={role} tone={role === "admin" ? "purple" : "blue"}>
-      {role === "admin" ? "Admin" : "Support"}
-    </Badge>
-  ));
-}
-
-function projectRoleBadges(projectRoles: AdminSupportAccount["project_roles"] | undefined) {
-  const roles = projectRoles ?? [];
-
-  if (roles.length === 0) {
-    return <Badge tone="neutral">No project role</Badge>;
+  if (systemRole === "support") {
+    return <Badge tone="blue">Support</Badge>;
   }
 
-  return roles.map(({ project_id: projectId, role }) => (
-    <Badge key={`${projectId}-${role}`} tone="neutral">
-      {role === "owner" ? "Owner" : "Maintainer"}
-    </Badge>
-  ));
+  return <Badge tone="neutral">No system role</Badge>;
 }
 
 function AdminAccountRow({ account }: AdminAccountRowProps) {
@@ -55,8 +41,7 @@ function AdminAccountRow({ account }: AdminAccountRowProps) {
       <div className="min-w-0">
         <p className={MOBILE_LABEL_CLASS}>Roles</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          {account.system_role ? roleBadges([account.system_role]) : <Badge tone="neutral">No system role</Badge>}
-          {projectRoleBadges(account.project_roles)}
+          {systemRoleBadge(account.system_role)}
         </div>
       </div>
 
