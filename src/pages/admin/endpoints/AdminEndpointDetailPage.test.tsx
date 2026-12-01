@@ -40,4 +40,34 @@ describe("AdminEndpointDetailPage", () => {
     expect(screen.getByText("Delivery activity", { exact: true })).not.toBeNull();
     expect(screen.getByText("No deliveries yet", { exact: true })).not.toBeNull();
   });
+
+  it("normalizes null summary and missing event types", async () => {
+    getAdminAccountProjectEndpoint.mockResolvedValue({
+      ok: true,
+      data: {
+        id: "endpoint_1", name: "Orders", url: "https://receiver.example.test/hooks?token=hidden", active: true, paused: false,
+        archived_at: null, circuit_state: "enabled", circuit_opened_at: null, queued_message_count: 0,
+        created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", project: { id: "project_1", name: "Store" },
+        account: null, delivery_summary: null,
+      },
+    });
+
+    render(<MemoryRouter><AdminEndpointDetailPage /></MemoryRouter>);
+
+    await waitFor(() => expect(screen.getByText("No event types configured", { exact: true })).not.toBeNull());
+    expect(screen.getByText("No deliveries yet", { exact: true })).not.toBeNull();
+    expect(screen.queryByText(/token=hidden/)).toBeNull();
+  });
+
+  it("renders the not-found state", async () => {
+    getAdminAccountProjectEndpoint.mockResolvedValue({ ok: false, status: 404, error: "Not found" });
+    render(<MemoryRouter><AdminEndpointDetailPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("Endpoint not found", { exact: true })).not.toBeNull());
+  });
+
+  it("renders the access-denied state", async () => {
+    getAdminAccountProjectEndpoint.mockResolvedValue({ ok: false, status: 403, error: "Forbidden" });
+    render(<MemoryRouter><AdminEndpointDetailPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText("Access denied", { exact: true })).not.toBeNull());
+  });
 });

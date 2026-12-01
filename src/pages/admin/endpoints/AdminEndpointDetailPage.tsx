@@ -33,6 +33,7 @@ function AdminEndpointDetailPage() {
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,7 +74,7 @@ function AdminEndpointDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [accountId, endpointId, projectId]);
+  }, [accountId, endpointId, projectId, reloadToken]);
 
   if (loading) {
     return (
@@ -126,8 +127,8 @@ function AdminEndpointDetailPage() {
       <AppLayout user={user} title="Endpoint">
         <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-8">
           <p className="text-sm font-medium text-[#B42318]">{error || "Endpoint could not be loaded."}</p>
-          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate(accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}` : "/admin/endpoints")}>
-            Back to project
+          <Button variant="secondary" size="md" className="mt-4" onClick={() => setReloadToken((token) => token + 1)}>
+            Retry
           </Button>
         </div>
       </AppLayout>
@@ -135,7 +136,14 @@ function AdminEndpointDetailPage() {
   }
 
   const archived = Boolean(endpoint.archived_at);
-  const summary = endpoint.delivery_summary ?? { total: 0, recent: 0, held: 0, succeeded: 0, failed: 0, pending: 0 };
+  const deliverySummary = {
+    total: endpoint.delivery_summary?.total ?? 0,
+    recent: endpoint.delivery_summary?.recent ?? 0,
+    held: endpoint.delivery_summary?.held ?? 0,
+    succeeded: endpoint.delivery_summary?.succeeded ?? 0,
+    failed: endpoint.delivery_summary?.failed ?? 0,
+    pending: endpoint.delivery_summary?.pending ?? 0,
+  };
   const eventTypes = endpoint.event_types ?? [];
   const endpointUrl = displayEndpointUrl(endpoint.url);
 
@@ -189,7 +197,7 @@ function AdminEndpointDetailPage() {
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Event types</dt>
               <dd className="mt-1 text-sm font-medium text-[#405348]">
-                {eventTypes.length > 0 ? eventTypes.join(", ") : "—"}
+                {eventTypes.length > 0 ? eventTypes.join(", ") : "No event types configured"}
               </dd>
             </div>
 
@@ -211,7 +219,7 @@ function AdminEndpointDetailPage() {
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Total</dt>
-              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{summary.total}</dd>
+              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{deliverySummary.total}</dd>
             </div>
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Queue depth</dt>
@@ -219,11 +227,23 @@ function AdminEndpointDetailPage() {
             </div>
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Last 7 days</dt>
-              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{summary.recent}</dd>
+              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{deliverySummary.recent}</dd>
             </div>
             <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Held</dt>
-              <dd className="mt-1 text-lg font-semibold text-[#9A6B1F]">{summary.held}</dd>
+              <dd className="mt-1 text-lg font-semibold text-[#9A6B1F]">{deliverySummary.held}</dd>
+            </div>
+            <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Succeeded</dt>
+              <dd className="mt-1 text-lg font-semibold text-[#23613F]">{deliverySummary.succeeded}</dd>
+            </div>
+            <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Failed</dt>
+              <dd className="mt-1 text-lg font-semibold text-[#B42318]">{deliverySummary.failed}</dd>
+            </div>
+            <div className="rounded-xl border border-[#E4EBE6] px-4 py-3">
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Pending</dt>
+              <dd className="mt-1 text-lg font-semibold text-[#1F2A24]">{deliverySummary.pending}</dd>
             </div>
           </dl>
 
@@ -258,13 +278,13 @@ function AdminEndpointDetailPage() {
 
       <section className="mt-6 rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
         <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Delivery activity</h2>
-        {summary.total === 0 ? (
+        {deliverySummary.total === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-[#C2D4C7] bg-[#F7FAF8] px-5 py-7 text-center">
             <p className="text-sm font-semibold text-[#1F2A24]">No deliveries yet</p>
             <p className="mt-2 text-sm font-medium text-[#718078]">This endpoint is ready and will show delivery activity after it receives a message.</p>
           </div>
         ) : (
-          <p className="mt-3 text-sm font-medium text-[#53665A]">{summary.total} deliveries are available for this endpoint.</p>
+          <p className="mt-3 text-sm font-medium text-[#53665A]">{deliverySummary.total} deliveries are available for this endpoint.</p>
         )}
       </section>
     </AppLayout>
