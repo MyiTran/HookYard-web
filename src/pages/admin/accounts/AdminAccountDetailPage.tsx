@@ -134,7 +134,7 @@ function AdminAccountDetailPage() {
     );
   }
 
-  const isAdminTarget = account.roles.includes("admin");
+  const isAdminTarget = account.system_role === "admin";
   const lastSignIn = account.last_sign_in_at ? formatDateTime(account.last_sign_in_at) : "Never";
 
   return (
@@ -158,17 +158,9 @@ function AdminAccountDetailPage() {
 
           <dl className="mt-4 space-y-3">
             <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Roles</dt>
+              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">System role</dt>
               <dd className="mt-1 flex flex-wrap gap-1.5">
-                {account.roles.length === 0 ? (
-                  <Badge tone="neutral">None</Badge>
-                ) : (
-                  account.roles.map((role) => (
-                    <Badge key={role} tone={role === "admin" ? "purple" : "blue"}>
-                      {role === "admin" ? "Admin" : "Support"}
-                    </Badge>
-                  ))
-                )}
+                {account.system_role === "admin" ? <Badge tone="purple">Admin</Badge> : account.system_role === "support" ? <Badge tone="blue">Support</Badge> : <Badge tone="neutral">No system role</Badge>}
               </dd>
             </div>
 
@@ -191,7 +183,7 @@ function AdminAccountDetailPage() {
 
             <div>
               <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Sign-in count</dt>
-              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{account.sign_in_count}</dd>
+              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{account.sign_in_count ?? 0}</dd>
             </div>
           </dl>
         </section>
@@ -241,21 +233,29 @@ function AdminAccountDetailPage() {
 
       <section className="mt-6 rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Owned projects</h2>
-          <p className="text-xs font-semibold text-[#8A9990]">{account.owned_project_count} total</p>
+          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Projects</h2>
+          <p className="text-xs font-semibold text-[#8A9990]">{(account.projects ?? []).length} total</p>
         </div>
 
-        {account.owned_projects.length === 0 ? (
-          <p className="mt-4 text-sm font-medium text-[#718078]">This account does not own any projects.</p>
+        {(account.projects ?? []).length === 0 ? (
+          <p className="mt-4 text-sm font-medium text-[#718078]">This account does not belong to any projects.</p>
         ) : (
           <ul className="mt-4 divide-y divide-[#E4EBE6]">
-            {account.owned_projects.map((project) => (
+            {(account.projects ?? []).map((project) => (
               <li key={project.id}>
                 <Link
-                  to={`/admin/projects/${project.id}`}
+                  to={`/admin/accounts/${account.id}/projects/${project.id}`}
                   className="flex items-center justify-between gap-3 py-3 text-sm font-semibold text-[#23613F] transition hover:underline"
                 >
-                  <span className="truncate">{project.name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate">{project.name}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {project.plan ? <PlanBadge plan={project.plan} /> : <Badge tone="neutral">No plan</Badge>}
+                      <Badge tone="neutral">
+                        {project.membership_role === "owner" ? "Owner" : project.membership_role === "maintainer" ? "Maintainer" : "No project role"}
+                      </Badge>
+                    </span>
+                  </span>
                   <span className="shrink-0 text-[#8A9990]">→</span>
                 </Link>
               </li>

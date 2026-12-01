@@ -1,5 +1,7 @@
 import type {
   AdminDelivery,
+  AdminAccountProject,
+  AdminAccountProjectDetail,
   AdminEndpoint,
   AdminEndpointDetail,
   AdminOverview,
@@ -56,6 +58,8 @@ export type AdminDeliveriesQuery = {
   perPage?: number;
 };
 
+export type AdminAccountProjectDeliveriesQuery = Omit<AdminDeliveriesQuery, "accountId" | "projectId" | "endpointId">;
+
 function buildPageParams(page?: number, perPage?: number): URLSearchParams {
   const query = new URLSearchParams();
 
@@ -91,6 +95,57 @@ export function getAdminSupportAccounts(
 
 export function getAdminAccount(accountId: string): Promise<ApiResult<AdminSupportAccountDetail>> {
   return apiRequest<AdminSupportAccountDetail>(`/admin/accounts/${accountId}`, "GET");
+}
+
+export function getAdminAccountProject(accountId: string, projectId: string): Promise<ApiResult<AdminAccountProjectDetail>> {
+  return apiRequest<AdminAccountProjectDetail>(`/admin/accounts/${accountId}/projects/${projectId}`, "GET");
+}
+
+export function getAdminAccountProjectEndpoints(
+  accountId: string,
+  projectId: string,
+  params: AdminEndpointsQuery = {},
+): Promise<ApiResult<Paginated<AdminEndpoint>>> {
+  const query = buildPageParams(params.page, params.perPage);
+  setIfPresent(query, "q", params.q);
+  setIfPresent(query, "circuit_state", params.circuitState);
+  if (params.active !== undefined) query.set("active", String(params.active));
+  if (params.archived !== undefined) query.set("archived", String(params.archived));
+  setIfPresent(query, "order", params.order);
+  const suffix = query.toString();
+
+  return apiRequestPage<AdminEndpoint>(`/admin/accounts/${accountId}/projects/${projectId}/endpoints${suffix ? `?${suffix}` : ""}`);
+}
+
+export function getAdminAccountProjectEndpoint(
+  accountId: string,
+  projectId: string,
+  endpointId: string,
+): Promise<ApiResult<AdminEndpointDetail>> {
+  return apiRequest<AdminEndpointDetail>(`/admin/accounts/${accountId}/projects/${projectId}/endpoints/${endpointId}`, "GET");
+}
+
+export function getAdminAccountProjectEndpointDeliveries(
+  accountId: string,
+  projectId: string,
+  endpointId: string,
+  params: AdminAccountProjectDeliveriesQuery = {},
+): Promise<ApiResult<Paginated<AdminDelivery>>> {
+  const query = buildPageParams(params.page, params.perPage);
+  setIfPresent(query, "status", params.status);
+  setIfPresent(query, "failure_category", params.failureCategory);
+  if (params.from) query.set("from", toUtcRangeBound(params.from, "start"));
+  if (params.to) query.set("to", toUtcRangeBound(params.to, "end"));
+  setIfPresent(query, "order", params.order);
+  const suffix = query.toString();
+
+  return apiRequestPage<AdminDelivery>(
+    `/admin/accounts/${accountId}/projects/${projectId}/endpoints/${endpointId}/deliveries${suffix ? `?${suffix}` : ""}`,
+  );
+}
+
+export function getAdminAccountProjects(accountId: string): Promise<ApiResult<Paginated<AdminAccountProject>>> {
+  return apiRequestPage<AdminAccountProject>(`/admin/accounts/${accountId}/projects`);
 }
 
 export function changeAdminAccountPlan(accountId: string, plan: Plan): Promise<ApiResult<AdminSupportAccount>> {

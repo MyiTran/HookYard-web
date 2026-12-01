@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { formatDateTime } from "../../lib/dateFormat";
 import type { AdminSupportAccount } from "../../types/admin";
 import PlanBadge from "../plan/PlanBadge";
 import Badge from "../ui/Badge";
@@ -9,7 +8,7 @@ type AdminAccountRowProps = {
 };
 
 export const ADMIN_ACCOUNT_ROW_GRID_COLS =
-  "grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_7rem_10.5rem_7rem_5.5rem_7.5rem]";
+  "grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_7rem_10.5rem_7rem_5.5rem]";
 
 const MOBILE_LABEL_CLASS = "text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990] xl:hidden";
 
@@ -26,7 +25,7 @@ function systemRoleBadge(systemRole: AdminSupportAccount["system_role"]) {
 }
 
 function AdminAccountRow({ account }: AdminAccountRowProps) {
-  const lastSignIn = account.last_sign_in_at ? formatDateTime(account.last_sign_in_at) : "Never";
+  const projectCount = account.project_count ?? 0;
 
   return (
     <Link
@@ -60,13 +59,8 @@ function AdminAccountRow({ account }: AdminAccountRowProps) {
       </div>
 
       <div className="min-w-0">
-        <p className={MOBILE_LABEL_CLASS}>Sign-ins</p>
-        <p className="text-sm font-medium text-[#405348]">{account.sign_in_count}</p>
-      </div>
-
-      <div className="min-w-0">
-        <p className={MOBILE_LABEL_CLASS}>Last sign in</p>
-        <p className="text-sm font-medium text-[#405348]">{lastSignIn}</p>
+        <p className={MOBILE_LABEL_CLASS}>Projects</p>
+        <p className="text-sm font-medium text-[#405348]">{projectCount}</p>
       </div>
     </Link>
   );

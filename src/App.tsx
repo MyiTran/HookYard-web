@@ -159,6 +159,9 @@ function App() {
           <Route index element={<AdminOverviewPage />} />
           <Route path="accounts" element={<AdminAccountsPage />} />
           <Route path="accounts/:accountId" element={<AdminAccountDetailPage />} />
+          <Route path="accounts/:accountId/projects/:projectId" element={<AdminProjectDetailPage />} />
+          <Route path="accounts/:accountId/projects/:projectId/endpoints/:endpointId" element={<AdminEndpointDetailPage />} />
+          <Route path="accounts/:accountId/projects/:projectId/endpoints/:endpointId/deliveries" element={<AdminDeliveriesPage />} />
           <Route path="projects" element={<AdminProjectsPage />} />
           <Route path="projects/:projectId" element={<AdminProjectDetailPage />} />
           <Route path="endpoints" element={<AdminEndpointsPage />} />

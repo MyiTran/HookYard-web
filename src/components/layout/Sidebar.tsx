@@ -34,9 +34,6 @@ function Sidebar({ user, onNavigate, className = "" }: SidebarProps) {
     ? [
         { name: "Overview", path: "/admin", exact: true },
         { name: "Accounts", path: "/admin/accounts" },
-        { name: "Projects", path: "/admin/projects" },
-        { name: "Endpoints", path: "/admin/endpoints" },
-        { name: "Deliveries", path: "/admin/deliveries" },
       ]
     : [
         { name: "Overview", path: "/", exact: true },

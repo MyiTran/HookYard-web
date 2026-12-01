@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import AdminContextChip from "../../../components/admin/AdminContextChip";
 import AdminDeliveryRow, { ADMIN_DELIVERY_ROW_GRID_COLS } from "../../../components/admin/AdminDeliveryRow";
 import FilterClearButton from "../../../components/filters/FilterClearButton";
@@ -9,7 +9,7 @@ import FilterToolbar from "../../../components/filters/FilterToolbar";
 import AppLayout from "../../../components/layout/AppLayout";
 import Button from "../../../components/ui/Button";
 import Pagination from "../../../components/ui/Pagination";
-import { getAdminAccount, getAdminDeliveries, getAdminEndpoint, getAdminProject } from "../../../lib/adminApi";
+import { getAdminAccount, getAdminAccountProjectEndpointDeliveries, getAdminDeliveries, getAdminEndpoint, getAdminProject } from "../../../lib/adminApi";
 import { readDateParam } from "../../../lib/dateRange";
 import { readPageParam, setSearchParam } from "../../../lib/searchParams";
 import type { AdminDelivery } from "../../../types/admin";
@@ -61,12 +61,14 @@ function readSort(value: string | null): DeliverySort {
 function AdminDeliveriesPage() {
   const user = useOutletContext<CurrentUser>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { accountId: routeAccountId, projectId: routeProjectId, endpointId: routeEndpointId } = useParams();
 
   const status = readStatus(searchParams.get("status"));
   const failureCategory = readFailure(searchParams.get("failure_category"));
-  const accountId = searchParams.get("account_id") ?? "";
-  const projectId = searchParams.get("project_id") ?? "";
-  const endpointId = searchParams.get("endpoint_id") ?? "";
+  const accountId = routeAccountId ?? searchParams.get("account_id") ?? "";
+  const projectId = routeProjectId ?? searchParams.get("project_id") ?? "";
+  const endpointId = routeEndpointId ?? searchParams.get("endpoint_id") ?? "";
+  const accountScoped = Boolean(routeAccountId && routeProjectId && routeEndpointId);
   const from = readDateParam(searchParams.get("from"));
   const to = readDateParam(searchParams.get("to"));
   const sort = readSort(searchParams.get("order"));
@@ -154,17 +156,26 @@ function AdminDeliveriesPage() {
     async function load() {
       setLoading(true);
 
-      const result = await getAdminDeliveries({
-        accountId: accountId || undefined,
-        status: status === "all" ? undefined : status,
-        failureCategory: failureCategory === "all" ? undefined : failureCategory,
-        projectId: projectId || undefined,
-        endpointId: endpointId || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        order: sort,
-        page,
-      });
+      const result = accountScoped
+        ? await getAdminAccountProjectEndpointDeliveries(accountId, projectId, endpointId, {
+            status: status === "all" ? undefined : status,
+            failureCategory: failureCategory === "all" ? undefined : failureCategory,
+            from: from || undefined,
+            to: to || undefined,
+            order: sort,
+            page,
+          })
+        : await getAdminDeliveries({
+            accountId: accountId || undefined,
+            status: status === "all" ? undefined : status,
+            failureCategory: failureCategory === "all" ? undefined : failureCategory,
+            projectId: projectId || undefined,
+            endpointId: endpointId || undefined,
+            from: from || undefined,
+            to: to || undefined,
+            order: sort,
+            page,
+          });
 
       if (cancelled) return;
 
@@ -202,7 +213,7 @@ function AdminDeliveriesPage() {
     return () => {
       cancelled = true;
     };
-  }, [status, failureCategory, accountId, projectId, endpointId, from, to, sort, page, reloadToken, setSearchParams]);
+  }, [accountScoped, status, failureCategory, accountId, projectId, endpointId, from, to, sort, page, reloadToken, setSearchParams]);
 
   function applyFilters(next: {
     status: DeliveryStatusFilter;

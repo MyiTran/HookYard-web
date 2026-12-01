@@ -5,14 +5,14 @@ import AppLayout from "../../../components/layout/AppLayout";
 import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
 import PlanBadge from "../../../components/plan/PlanBadge";
-import { getAdminAccount, getAdminEndpoints, getAdminProject } from "../../../lib/adminApi";
+import { getAdminAccount, getAdminAccountProject, getAdminAccountProjectEndpoints, getAdminEndpoints, getAdminProject } from "../../../lib/adminApi";
 import { formatDateTime } from "../../../lib/dateFormat";
 import type { AdminEndpoint, AdminProjectDetail } from "../../../types/admin";
 import type { CurrentUser } from "../../../types/user";
 
 function AdminProjectDetailPage() {
   const user = useOutletContext<CurrentUser>();
-  const { projectId } = useParams();
+  const { accountId, projectId } = useParams();
   const navigate = useNavigate();
 
   const [project, setProject] = useState<AdminProjectDetail | null>(null);
@@ -37,10 +37,15 @@ function AdminProjectDetailPage() {
         return;
       }
 
-      const [projectResult, endpointsResult] = await Promise.all([
-        getAdminProject(projectId),
-        getAdminEndpoints({ projectId, perPage: 100, order: "name_asc" }),
-      ]);
+      const [projectResult, endpointsResult] = accountId
+        ? await Promise.all([
+            getAdminAccountProject(accountId, projectId),
+            getAdminAccountProjectEndpoints(accountId, projectId, { perPage: 100, order: "name_asc" }),
+          ])
+        : await Promise.all([
+            getAdminProject(projectId),
+            getAdminEndpoints({ projectId, perPage: 100, order: "name_asc" }),
+          ]);
 
       if (cancelled) return;
 
@@ -71,7 +76,7 @@ function AdminProjectDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [accountId, projectId]);
 
   if (loading) {
     return (
@@ -96,8 +101,8 @@ function AdminProjectDetailPage() {
           <p className="mt-2 text-sm font-medium text-[#718078]">
             This project does not exist or you do not have access to it.
           </p>
-          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate("/admin/projects")}>
-            Back to projects
+          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate(accountId ? `/admin/accounts/${accountId}` : "/admin/projects")}>
+            Back to account
           </Button>
         </div>
       </AppLayout>
@@ -109,8 +114,8 @@ function AdminProjectDetailPage() {
       <AppLayout user={user} title="Project">
         <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-8">
           <p className="text-sm font-medium text-[#B42318]">{error || "Project could not be loaded."}</p>
-          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate("/admin/projects")}>
-            Back to projects
+          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate(accountId ? `/admin/accounts/${accountId}` : "/admin/projects")}>
+            Back to account
           </Button>
         </div>
       </AppLayout>
@@ -125,10 +130,7 @@ function AdminProjectDetailPage() {
         items={[
           { label: "Admin", to: "/admin" },
           { label: "Accounts", to: "/admin/accounts" },
-          ...(project.account
-            ? [{ label: project.account.email, to: `/admin/accounts/${project.account.id}` }]
-            : []),
-          { label: "Projects", to: "/admin/projects" },
+          ...(accountId ? [{ label: "Account", to: `/admin/accounts/${accountId}` }] : project.account ? [{ label: project.account.email, to: `/admin/accounts/${project.account.id}` }] : []),
           { label: project.name },
         ]}
       />
@@ -212,18 +214,13 @@ function AdminProjectDetailPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          to={`/admin/endpoints?project_id=${project.id}`}
+          to={accountId ? `/admin/accounts/${accountId}/projects/${project.id}` : `/admin/endpoints?project_id=${project.id}`}
           className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-[#214E35] px-5 text-sm font-semibold text-white transition hover:bg-[#173D28]"
         >
           View endpoints
         </Link>
 
-        <Link
-          to={`/admin/deliveries?project_id=${project.id}`}
-          className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[#C9DACE] px-5 text-sm font-semibold text-[#405348] transition hover:bg-[#F1F6F2]"
-        >
-          View deliveries
-        </Link>
+        {!accountId && <Link to={`/admin/deliveries?project_id=${project.id}`} className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[#C9DACE] px-5 text-sm font-semibold text-[#405348] transition hover:bg-[#F1F6F2]">View deliveries</Link>}
       </div>
 
       <section className="mt-6 rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
@@ -236,7 +233,7 @@ function AdminProjectDetailPage() {
             {endpoints.map((endpoint) => (
               <li key={endpoint.id}>
                 <Link
-                  to={`/admin/endpoints/${endpoint.id}`}
+                  to={accountId ? `/admin/accounts/${accountId}/projects/${project.id}/endpoints/${endpoint.id}` : `/admin/endpoints/${endpoint.id}`}
                   className="flex items-center justify-between gap-3 py-3 text-sm font-semibold text-[#23613F] transition hover:underline"
                 >
                   <span className="truncate">{endpoint.name}</span>

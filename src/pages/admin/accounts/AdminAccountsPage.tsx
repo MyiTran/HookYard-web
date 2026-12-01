@@ -262,8 +262,7 @@ function AdminAccountsPage() {
                   <span>Roles</span>
                   <span>Plan</span>
                   <span>Confirmed</span>
-                  <span>Sign-ins</span>
-                  <span>Last sign in</span>
+                  <span>Projects</span>
                 </div>
 
                 <div className="divide-y divide-[#E4EBE6]">

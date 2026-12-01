@@ -5,14 +5,14 @@ import EndpointCircuitBadge from "../../../components/endpoints/EndpointCircuitB
 import EndpointStatusBadge from "../../../components/endpoints/EndpointStatusBadge";
 import AppLayout from "../../../components/layout/AppLayout";
 import Button from "../../../components/ui/Button";
-import { getAdminEndpoint } from "../../../lib/adminApi";
+import { getAdminAccountProjectEndpoint, getAdminEndpoint } from "../../../lib/adminApi";
 import { formatDateTime } from "../../../lib/dateFormat";
 import type { AdminEndpointDetail } from "../../../types/admin";
 import type { CurrentUser } from "../../../types/user";
 
 function AdminEndpointDetailPage() {
   const user = useOutletContext<CurrentUser>();
-  const { endpointId } = useParams();
+  const { accountId, projectId, endpointId } = useParams();
   const navigate = useNavigate();
 
   const [endpoint, setEndpoint] = useState<AdminEndpointDetail | null>(null);
@@ -28,13 +28,15 @@ function AdminEndpointDetailPage() {
       setNotFound(false);
       setError("");
 
-      if (!endpointId) {
+      if (!endpointId || (accountId && !projectId)) {
         setNotFound(true);
         setLoading(false);
         return;
       }
 
-      const result = await getAdminEndpoint(endpointId);
+      const result = accountId && projectId
+        ? await getAdminAccountProjectEndpoint(accountId, projectId, endpointId)
+        : await getAdminEndpoint(endpointId);
 
       if (cancelled) return;
 
@@ -55,7 +57,7 @@ function AdminEndpointDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [endpointId]);
+  }, [accountId, endpointId, projectId]);
 
   if (loading) {
     return (
@@ -80,8 +82,8 @@ function AdminEndpointDetailPage() {
           <p className="mt-2 text-sm font-medium text-[#718078]">
             This endpoint does not exist or you do not have access to it.
           </p>
-          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate("/admin/endpoints")}>
-            Back to endpoints
+          <Button variant="secondary" size="md" className="mt-5" onClick={() => navigate(accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}` : "/admin/endpoints")}>
+            Back to project
           </Button>
         </div>
       </AppLayout>
@@ -93,8 +95,8 @@ function AdminEndpointDetailPage() {
       <AppLayout user={user} title="Endpoint">
         <div className="rounded-[18px] border border-[#F1D5D5] bg-[#FBEEEE] px-6 py-8">
           <p className="text-sm font-medium text-[#B42318]">{error || "Endpoint could not be loaded."}</p>
-          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate("/admin/endpoints")}>
-            Back to endpoints
+          <Button variant="secondary" size="md" className="mt-4" onClick={() => navigate(accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}` : "/admin/endpoints")}>
+            Back to project
           </Button>
         </div>
       </AppLayout>
@@ -110,12 +112,7 @@ function AdminEndpointDetailPage() {
         items={[
           { label: "Admin", to: "/admin" },
           { label: "Accounts", to: "/admin/accounts" },
-          ...(endpoint.account
-            ? [{ label: endpoint.account.email, to: `/admin/accounts/${endpoint.account.id}` }]
-            : []),
-          { label: "Projects", to: "/admin/projects" },
-          { label: endpoint.project.name, to: `/admin/projects/${endpoint.project.id}` },
-          { label: "Endpoints", to: "/admin/endpoints" },
+          ...(accountId && projectId ? [{ label: "Account", to: `/admin/accounts/${accountId}` }, { label: endpoint.project.name, to: `/admin/accounts/${accountId}/projects/${projectId}` }] : endpoint.account ? [{ label: endpoint.account.email, to: `/admin/accounts/${endpoint.account.id}` }] : []),
           { label: endpoint.name },
         ]}
       />
@@ -186,7 +183,7 @@ function AdminEndpointDetailPage() {
           <div className="mt-4 space-y-2 text-sm font-medium text-[#405348]">
             <p>
               Project:{" "}
-              <Link to={`/admin/projects/${endpoint.project.id}`} className="font-semibold text-[#23613F] hover:underline">
+              <Link to={accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}` : `/admin/projects/${endpoint.project.id}`} className="font-semibold text-[#23613F] hover:underline">
                 {endpoint.project.name}
               </Link>
             </p>
@@ -205,7 +202,7 @@ function AdminEndpointDetailPage() {
 
       <div className="mt-6">
         <Link
-          to={`/admin/deliveries?endpoint_id=${endpoint.id}`}
+          to={accountId && projectId ? `/admin/accounts/${accountId}/projects/${projectId}/endpoints/${endpoint.id}/deliveries` : `/admin/deliveries?endpoint_id=${endpoint.id}`}
           className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-[#214E35] px-5 text-sm font-semibold text-white transition hover:bg-[#173D28]"
         >
           View deliveries

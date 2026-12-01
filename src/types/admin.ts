@@ -39,14 +39,13 @@ export type AdminSupportAccount = {
   email: string;
   first_name: string;
   last_name: string;
-  sign_in_count: number;
-  last_sign_in_at: string | null;
   created_at: string;
   name: string;
   plan: Plan;
   confirmed: boolean;
-  roles: AdminSupportAccountRole[];
-  system_role?: string | null;
+  roles: string[];
+  system_role?: AdminSupportAccountRole | null;
+  project_count?: number;
 };
 
 export type AdminOwnedProjectRef = {
@@ -55,8 +54,19 @@ export type AdminOwnedProjectRef = {
 };
 
 export type AdminSupportAccountDetail = AdminSupportAccount & {
+  sign_in_count?: number;
+  last_sign_in_at?: string | null;
   owned_project_count: number;
   owned_projects: AdminOwnedProjectRef[];
+  projects?: AdminAccountProject[];
+};
+
+export type AdminAccountProject = AdminProject & {
+  membership_role: "owner" | "maintainer" | null;
+};
+
+export type AdminAccountProjectDetail = AdminProjectDetail & {
+  membership_role?: "owner" | "maintainer" | null;
 };
 
 export type AdminBillingAccount = {
