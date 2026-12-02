@@ -54,8 +54,6 @@ export type AdminOwnedProjectRef = {
 };
 
 export type AdminSupportAccountDetail = AdminSupportAccount & {
-  sign_in_count?: number;
-  last_sign_in_at?: string | null;
   owned_project_count: number;
   owned_projects: AdminOwnedProjectRef[];
   projects?: AdminAccountProject[];

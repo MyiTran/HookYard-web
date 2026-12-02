@@ -14,6 +14,13 @@ import type { AdminSupportAccountDetail } from "../../../types/admin";
 import type { Plan } from "../../../types/plan";
 import type { CurrentUser } from "../../../types/user";
 
+function membershipRoleBadge(role: "owner" | "maintainer" | null | undefined) {
+  if (role === "owner") return <Badge tone="green">Owner</Badge>;
+  if (role === "maintainer") return <Badge tone="blue">Maintainer</Badge>;
+
+  return <Badge tone="neutral">No project role</Badge>;
+}
+
 function AdminAccountDetailPage() {
   const user = useOutletContext<CurrentUser>();
   const { accountId } = useParams();
@@ -135,7 +142,6 @@ function AdminAccountDetailPage() {
   }
 
   const isAdminTarget = account.system_role === "admin";
-  const lastSignIn = account.last_sign_in_at ? formatDateTime(account.last_sign_in_at) : "Never";
 
   return (
     <AppLayout user={user} title="Account">
@@ -176,15 +182,6 @@ function AdminAccountDetailPage() {
               <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{formatDateTime(account.created_at)}</dd>
             </div>
 
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Last sign in</dt>
-              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{lastSignIn}</dd>
-            </div>
-
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Sign-in count</dt>
-              <dd className="mt-1 text-sm font-semibold text-[#1F2A24]">{account.sign_in_count ?? 0}</dd>
-            </div>
           </dl>
         </section>
 
@@ -251,9 +248,7 @@ function AdminAccountDetailPage() {
                     <span className="block truncate">{project.name}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-1.5">
                       {project.plan ? <PlanBadge plan={project.plan} /> : <Badge tone="neutral">No plan</Badge>}
-                      <Badge tone="neutral">
-                        {project.membership_role === "owner" ? "Owner" : project.membership_role === "maintainer" ? "Maintainer" : "No project role"}
-                      </Badge>
+                      {membershipRoleBadge(project.membership_role ?? null)}
                     </span>
                   </span>
                   <span className="shrink-0 text-[#8A9990]">→</span>
