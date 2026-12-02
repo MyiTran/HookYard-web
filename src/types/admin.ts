@@ -73,6 +73,22 @@ export type AdminBillingAccount = {
   plan: Plan;
 };
 
+export type AdminProjectMember = {
+  id: string;
+  email: string;
+  name: string;
+  system_role?: AdminSupportAccountRole | null;
+  project_role?: "owner" | "maintainer" | null;
+};
+
+export type AdminViewedAccount = {
+  id: string;
+  email: string;
+  name?: string;
+  system_role?: AdminSupportAccountRole | null;
+  membership_role?: "owner" | "maintainer" | null;
+};
+
 export type AdminProject = {
   id: string;
   name: string;
@@ -96,6 +112,10 @@ export type AdminEndpointSummary = {
 export type AdminProjectDetail = AdminProject & {
   member_count?: number;
   endpoint_summary?: Partial<AdminEndpointSummary> | null;
+  membership_role?: "owner" | "maintainer" | null;
+  viewed_account?: AdminViewedAccount | null;
+  billing_account?: AdminBillingAccount | null;
+  members?: AdminProjectMember[] | null;
 };
 
 export type AdminEndpoint = {

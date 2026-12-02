@@ -7,8 +7,22 @@ import Button from "../../../components/ui/Button";
 import PlanBadge from "../../../components/plan/PlanBadge";
 import { getAdminAccount, getAdminAccountProject, getAdminAccountProjectEndpoints, getAdminEndpoints, getAdminProject } from "../../../lib/adminApi";
 import { formatDateTime } from "../../../lib/dateFormat";
-import type { AdminEndpoint, AdminProjectDetail } from "../../../types/admin";
+import type { AdminEndpoint, AdminProjectDetail, AdminViewedAccount } from "../../../types/admin";
 import type { CurrentUser } from "../../../types/user";
+
+function projectRoleBadge(role: "owner" | "maintainer" | null | undefined) {
+  if (role === "owner") return <Badge tone="green">Owner</Badge>;
+  if (role === "maintainer") return <Badge tone="blue">Maintainer</Badge>;
+
+  return <Badge tone="neutral">No project role</Badge>;
+}
+
+function systemRoleBadge(role: "admin" | "support" | null | undefined) {
+  if (role === "admin") return <Badge tone="purple">Admin</Badge>;
+  if (role === "support") return <Badge tone="blue">Support</Badge>;
+
+  return null;
+}
 
 function AdminProjectDetailPage() {
   const user = useOutletContext<CurrentUser>();
@@ -17,7 +31,7 @@ function AdminProjectDetailPage() {
 
   const [project, setProject] = useState<AdminProjectDetail | null>(null);
   const [endpoints, setEndpoints] = useState<AdminEndpoint[]>([]);
-  const [billingIsAdmin, setBillingIsAdmin] = useState(false);
+  const [fallbackViewedAccount, setFallbackViewedAccount] = useState<AdminViewedAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
@@ -32,7 +46,7 @@ function AdminProjectDetailPage() {
       setNotFound(false);
       setAccessDenied(false);
       setError("");
-      setBillingIsAdmin(false);
+      setFallbackViewedAccount(null);
 
       if (!projectId) {
         setNotFound(true);
@@ -64,11 +78,16 @@ function AdminProjectDetailPage() {
       setProject(projectResult.data);
       setEndpoints(endpointsResult.ok ? endpointsResult.data.data : []);
 
-      if (projectResult.data.account) {
-        const accountResult = await getAdminAccount(projectResult.data.account.id);
+      if (!projectResult.data.viewed_account && accountId) {
+        const accountResult = await getAdminAccount(accountId);
 
         if (!cancelled && accountResult.ok) {
-          setBillingIsAdmin(accountResult.data.roles.includes("admin"));
+          setFallbackViewedAccount({
+            id: accountResult.data.id,
+            name: accountResult.data.name,
+            email: accountResult.data.email,
+            system_role: accountResult.data.system_role,
+          });
         }
       }
 
@@ -150,6 +169,11 @@ function AdminProjectDetailPage() {
     disabled: project.endpoint_summary?.disabled ?? 0,
     queued_messages: project.endpoint_summary?.queued_messages ?? 0,
   };
+  const viewedAccount = project.viewed_account ?? fallbackViewedAccount;
+  const viewedAccountName = viewedAccount?.name || viewedAccount?.email || "Account";
+  const viewedAccountRole = project.viewed_account?.membership_role ?? project.membership_role ?? null;
+  const billingAccount = project.billing_account === undefined ? project.account : project.billing_account;
+  const members = project.members ?? [];
 
   return (
     <AppLayout user={user} title="Project">
@@ -157,7 +181,7 @@ function AdminProjectDetailPage() {
         items={[
           { label: "Admin", to: "/admin" },
           { label: "Accounts", to: "/admin/accounts" },
-          ...(accountId ? [{ label: "Account", to: `/admin/accounts/${accountId}` }] : project.account ? [{ label: project.account.email, to: `/admin/accounts/${project.account.id}` }] : []),
+          ...(accountId ? [{ label: viewedAccountName, to: `/admin/accounts/${accountId}` }] : viewedAccount ? [{ label: viewedAccountName, to: `/admin/accounts/${viewedAccount.id}` }] : []),
           { label: project.name },
         ]}
       />
@@ -165,31 +189,49 @@ function AdminProjectDetailPage() {
       <header className="mt-6">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>
-          {billingIsAdmin ? (
-            <Badge tone="neutral">Platform administrator</Badge>
-          ) : project.plan ? (
+          {project.plan ? (
             <PlanBadge plan={project.plan} />
           ) : (
             <span className="text-sm font-medium text-[#8A9990]">No plan</span>
           )}
         </div>
-        <p className="mt-2 text-sm font-medium text-[#53665A]">Billing context for this customer project.</p>
+        <p className="mt-2 text-sm font-medium text-[#53665A]">Project context and membership details.</p>
       </header>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <section className="rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
+          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Viewing account</h2>
+
+          {viewedAccount ? (
+            <div className="mt-3 rounded-xl border border-[#E4EBE6] bg-[#F7FAF8] px-4 py-3">
+              <p className="text-sm font-semibold text-[#1F2A24]">{viewedAccountName}</p>
+              <p className="mt-1 truncate text-sm font-medium text-[#53665A]">{viewedAccount.email}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {systemRoleBadge(viewedAccount.system_role)}
+                {projectRoleBadge(viewedAccountRole)}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm font-medium text-[#718078]">No viewed account context is available.</p>
+          )}
+        </section>
+
         <section className="rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
           <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Billing account</h2>
 
-          {project.account ? (
+          {billingAccount ? (
             <Link
-              to={`/admin/accounts/${project.account.id}`}
+              to={`/admin/accounts/${billingAccount.id}`}
               className="mt-3 block rounded-xl border border-[#E4EBE6] bg-[#F7FAF8] px-4 py-3 transition hover:border-[#23613F]"
             >
               <p className="text-[10px] font-semibold uppercase tracking-[2px] text-[#8A9990]">Account</p>
-              <p className="mt-1 truncate text-sm font-semibold text-[#23613F]">{project.account.email}</p>
+              <p className="mt-1 truncate text-sm font-semibold text-[#23613F]">{billingAccount.email}</p>
+              <div className="mt-2">
+                <PlanBadge plan={billingAccount.plan} />
+              </div>
             </Link>
           ) : (
-            <p className="mt-3 text-sm font-medium text-[#718078]">No billing account is assigned.</p>
+            <p className="mt-3 text-sm font-medium text-[#718078]">No billing account</p>
           )}
 
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -238,6 +280,32 @@ function AdminProjectDetailPage() {
           </dl>
         </section>
       </div>
+
+      <section className="mt-6 rounded-[18px] border border-[#D8E3DB] bg-white p-5 shadow-[0_8px_30px_rgba(32,78,53,0.05)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold tracking-tight text-[#1F2A24]">Project members</h2>
+          <p className="text-xs font-semibold text-[#8A9990]">{project.member_count ?? members.length} total</p>
+        </div>
+
+        {members.length === 0 ? (
+          <p className="mt-4 text-sm font-medium text-[#718078]">No project members</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-[#E4EBE6]">
+            {members.map((member) => (
+              <li key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-[#1F2A24]">{member.name}</span>
+                  <span className="mt-0.5 block truncate text-xs font-medium text-[#8A9990]">{member.email}</span>
+                </span>
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {systemRoleBadge(member.system_role)}
+                  {projectRoleBadge(member.project_role)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
