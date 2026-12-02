@@ -39,6 +39,9 @@ describe("AdminEndpointDetailPage", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "Orders" })).not.toBeNull());
     expect(screen.getByText("Delivery activity", { exact: true })).not.toBeNull();
     expect(screen.getByText("No deliveries yet", { exact: true })).not.toBeNull();
+    expect(screen.getByRole("link", { name: "View deliveries" }).getAttribute("href")).toBe(
+      "/admin/accounts/account_1/projects/project_1/endpoints/endpoint_1/deliveries",
+    );
   });
 
   it("normalizes null summary and missing event types", async () => {
